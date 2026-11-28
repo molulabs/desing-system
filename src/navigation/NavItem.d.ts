@@ -1,12 +1,50 @@
 import * as React from 'react';
 
-/** One row of the SideNav. The active row is filled with --chrome-2 and carries a leather inset bar on its left edge. */
-export interface NavItemProps {
-  icon: string;
-  label: React.ReactNode;
-  badge?: string | number;
-  active?: boolean;
-  onClick?: () => void;
+/**
+ * What SideNav and NavItem hand to `renderLink`: spread it on the router's link, with `href` as
+ * its destination. `onClick` must run and the click must not be prevented, so the drawer closes
+ * and the router still navigates.
+ */
+export interface NavLinkProps {
+  href: string;
+  children: React.ReactNode;
+  style: React.CSSProperties;
+  onClick?: (event: React.MouseEvent) => void;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+  title?: string;
+  role?: string;
+  'aria-current'?: 'page';
+  'aria-label'?: string;
 }
 
-export declare function NavItem(props: NavItemProps): React.JSX.Element;
+/**
+ * Draws a link. The default is a plain `<a>`. With react-router:
+ * `renderLink={({ href, ...rest }) => <Link to={href} {...rest} />}`.
+ */
+export type RenderLink = (props: NavLinkProps) => React.ReactNode;
+
+/** The default `renderLink`: a plain `<a>`. */
+export declare const renderAnchor: RenderLink;
+
+/**
+ * One row of the SideNav: its icon, and its label unless collapsed. The active row is filled with
+ * --chrome-2 and carries a leather bar on its left edge.
+ */
+export interface NavItemProps {
+  /** Tabler icon class, e.g. "ti-users". */
+  icon: string;
+  label: React.ReactNode;
+  /** Small red count; only a dot on the icon while collapsed. */
+  badge?: string | number;
+  active?: boolean;
+  /** Destination. Without it the row is a button that only calls `onClick`. */
+  href?: string;
+  onClick?: () => void;
+  /** Only the icon; a string label becomes its tooltip and accessible name. */
+  collapsed?: boolean;
+  renderLink?: RenderLink;
+  style?: React.CSSProperties;
+}
+
+export declare function NavItem(props: NavItemProps): React.ReactNode;

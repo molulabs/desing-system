@@ -82,6 +82,7 @@ export interface ThemeTokens {
     padButtonSm: number[];
     padNavItem: number[];
     navWidth: number;
+    navWidthCollapsed: number;
     toastWidth: number;
     gridMinCard: number;
     gridMinWide: number;

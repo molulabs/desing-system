@@ -21,7 +21,8 @@
   --pad-nav-item: 7px 10px;
   --pad-screen: 26px 28px 48px;
 
-  --nav-width: 258px;
+  --nav-width: 230px;
+  --nav-width-collapsed: 64px;
   --toast-width: 390px;
   --grid-min-card: 250px;
   --grid-min-wide: 300px;

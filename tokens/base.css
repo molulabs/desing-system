@@ -34,3 +34,12 @@ table { width: 100%; border-collapse: collapse; }
   from { transform: translateY(14px); opacity: .6; }
   to   { transform: none; opacity: 1; }
 }
+
+@keyframes nav-drawer-in {
+  from { transform: translateX(-100%); }
+  to   { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ds-drawer] { animation: none !important; }
+}
