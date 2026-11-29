@@ -38,11 +38,15 @@ export interface UserAction {
 /**
  * The app's navigation, in three parts: brand, sections, and the user with their menu.
  *
- * - From `drawerBreakpoint` up it is the green column on the left, full height.
+ * - From `railBreakpoint` up it is the green column on the left, full height.
  *   With `collapsible` it shrinks to its icons (`--nav-width-collapsed`) unless pinned, and
  *   opens to `--nav-width` while the pointer is over it.
- * - Below it, it is a top bar whose button opens the same content as a drawer over the page.
- *   The drawer closes on any pick, on the scrim, on Escape and when `current` changes.
+ * - From `drawerBreakpoint` to `railBreakpoint` (a tablet) it is only its icons, pinned or not, so the
+ *   page keeps its width. Its ☰ opens the whole column over the page, and its user button opens it with
+ *   the menu showing.
+ * - Below `drawerBreakpoint`, it is a top bar whose button opens the same content as a drawer over the page.
+ *   The drawer, and the column over a tablet's page, close on any pick, on the scrim, on Escape and when
+ *   `current` changes.
  *
  * It renders as a row child from the breakpoint up and as a column child below it, so the parent
  * must lay it out in a row on wide screens and in a column on narrow ones (with 768, Panda's
@@ -76,6 +80,8 @@ export interface SideNavProps {
   onPinnedChange?: (pinned: boolean) => void;
   /** Width in px below which it is a top bar and a drawer. Default 768 (`SIDENAV_DRAWER_BREAKPOINT`); 0 never. */
   drawerBreakpoint?: number;
+  /** Width in px below which, down to `drawerBreakpoint`, it is only its icons. Default 1024 (`SIDENAV_RAIL_BREAKPOINT`); 0 never. */
+  railBreakpoint?: number;
   /** Onto the column, or onto the top bar below the breakpoint. */
   style?: React.CSSProperties;
 }
@@ -85,5 +91,8 @@ export declare const DEFAULT_USER_ACTIONS: UserAction[];
 
 /** The default `drawerBreakpoint`: 768. */
 export declare const SIDENAV_DRAWER_BREAKPOINT: number;
+
+/** The default `railBreakpoint`: 1024, Panda's `lg`. */
+export declare const SIDENAV_RAIL_BREAKPOINT: number;
 
 export declare function SideNav(props: SideNavProps): React.JSX.Element;

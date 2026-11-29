@@ -40,7 +40,7 @@ export { TOAST_TONES, Toast, ToastStack } from './feedback/Toast.jsx';
 export { ToastProvider, useToasts } from './feedback/ToastProvider.jsx';
 export { NavItem, renderAnchor } from './navigation/NavItem.jsx';
 export { PageHeader } from './navigation/PageHeader.jsx';
-export { DEFAULT_USER_ACTIONS, SIDENAV_DRAWER_BREAKPOINT, SideNav } from './navigation/SideNav.jsx';
+export { DEFAULT_USER_ACTIONS, SIDENAV_DRAWER_BREAKPOINT, SIDENAV_RAIL_BREAKPOINT, SideNav } from './navigation/SideNav.jsx';
 export { BrandButton } from './integrations/BrandButton.jsx';
 export { GoogleEarthButton, SatelliteIcon, googleEarthUrl } from './integrations/GoogleEarthButton.jsx';
 export { MapLayout } from './integrations/MapLayout.jsx';
