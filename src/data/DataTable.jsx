@@ -1,4 +1,5 @@
 import React from 'react';
+import { NARROW_BREAKPOINT, useNarrow } from '../core/useNarrow.js';
 
 const th = (align) => ({
   textAlign: align || 'left', fontWeight: 'var(--weight-medium)', fontSize: 'var(--text-sm)',
@@ -20,6 +21,45 @@ const isDescriptor = c => !!c && typeof c === 'object' && !Array.isArray(c) && !
 
 const ICON_TONE = { ok: 'var(--ok)', warn: 'var(--warn)', alert: 'var(--alert)', bad: 'var(--alert)', mut: 'var(--ink-3)', info: 'var(--ink-2)' };
 
+// Regular weight: under a card's title it would take the title's medium
+const sub = text => <div style={{ fontSize: '12px', fontWeight: 'var(--weight-regular)', color: 'var(--ink-3)' }}>{text}</div>;
+
+/** What a cell draws, in a table cell or on a card: its column's icon, its value and its second line. */
+function cellParts(cell, col, row) {
+  const v = isDescriptor(cell) ? cell : { value: cell };
+  const ic = col.icon ? (typeof col.icon === 'function' ? col.icon(row) : col.icon) : null;
+  const hasVal = v.value != null && v.value !== '';
+  const icon = ic ? <i className={'ti ' + ic} aria-hidden="true" style={{ fontSize: '17px', flex: 'none', color: ICON_TONE[row.tone] || ICON_TONE.mut, marginTop: hasVal ? '1px' : 0 }} /> : null;
+  const node = icon && hasVal ? (
+    <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', justifyContent: col.align === 'right' ? 'flex-end' : 'flex-start' }}>
+      {icon}<div style={{ minWidth: 0 }}>{v.value}{v.sub ? sub(v.sub) : null}</div>
+    </div>
+  ) : icon ? <span style={{ display: 'inline-flex', verticalAlign: 'middle' }}>{icon}</span> : (<>
+    {v.value}
+    {v.sub ? sub(v.sub) : null}
+  </>);
+  // A lone dash is how a table shows an empty cell; a card leaves the field out instead
+  const blank = !hasVal || (typeof v.value === 'string' && /^[—–-]$/.test(v.value.trim()));
+  return { iconOnly: Boolean(ic) && !hasVal, empty: !ic && blank && !v.sub, node };
+}
+
+const hasLabel = c => c.label != null && c.label !== '';
+
+/**
+ * Where each column goes on a card: the title, a labelled field, or, for a column without a label
+ * (row actions, a status icon), beside the title: before it ("lead") or in the top right corner ("trail").
+ */
+function cardRoles(columns) {
+  const chosen = columns.findIndex(c => c.card === 'title');
+  const title = chosen >= 0 ? chosen : columns.findIndex(c => hasLabel(c) && c.card !== 'hidden');
+  return columns.map((c, j) => {
+    if (j === title) return 'title';
+    if (c.card === 'hidden') return 'hidden';
+    if (!hasLabel(c)) return j < title ? 'lead' : 'trail';
+    return 'field';
+  });
+}
+
 function Box({ state, onToggle, label, disabled, radio }) {
   const on = state === true, mixed = state === 'mixed';
   return (
@@ -38,8 +78,9 @@ function Box({ state, onToggle, label, disabled, radio }) {
   );
 }
 
-export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal, empty, selectable, selected = [], onSelectedChange, selectionMode = 'multiple', selectAll = true }) {
+export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal, empty, selectable, selected = [], onSelectedChange, selectionMode = 'multiple', selectAll = true, cardsBelow = NARROW_BREAKPOINT }) {
   const single = selectionMode === 'single';
+  const cards = useNarrow(cardsBelow);
   const [hover, setHover] = React.useState(-1);
   const last = React.useRef(-1);
   const keyOf = (r, i) => (r.id != null ? r.id : i);
@@ -66,50 +107,109 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
     onSelectedChange && onSelectedChange(next);
   };
   if (!rows.length && empty) return <div style={{ padding: '32px 16px', display: 'flex', justifyContent: 'center' }}>{empty}</div>;
+  const showSelectAll = selectable && !single && selectAll && selKeys.length > 0;
+
+  const table = (
+    <div style={{ overflowX: 'auto' }}>
+      <table>
+        <thead>
+          <tr>
+            {selectable ? <th style={{ ...th(), width: 1, paddingRight: 0 }}>{showSelectAll ? <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" /> : null}</th> : null}
+            {columns.map((c, i) => <th key={i} style={th(c.align)}>{c.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={keyOf(r, i)} aria-selected={selectable ? isSel(r, i) : undefined}
+              onClick={onRowClick ? () => onRowClick(r, i) : undefined}
+              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}
+              style={{
+                cursor: onRowClick ? 'pointer' : 'default',
+                background: selectable && isSel(r, i) ? 'var(--mut-bg)' : hover === i && onRowClick ? 'var(--zebra)' : 'transparent'
+              }}>
+              {selectable ? <td style={{ ...td(), width: 1, paddingRight: 0 }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></td> : null}
+              {r.cells.map((cell, j) => {
+                const col = columns[j] || {};
+                const { iconOnly, node } = cellParts(cell, col, r);
+                return (
+                  <td key={j} style={{ ...td({ align: col.align, mono: col.mono, mut: col.muted }), ...(iconOnly ? { width: 1, paddingRight: 0 } : {}) }}>
+                    {node}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  // Below the breakpoint each row is a card: the title, the labelled fields under it, and the columns
+  // without a label (the row's ⋮) in the corner, so nothing is off to the right
+  const roles = cards ? cardRoles(columns) : [];
+  const list = cards ? (
+    <div>
+      {showSelectAll ? (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: '12px', padding: 'var(--pad-row)', paddingTop: '8px', paddingBottom: '8px',
+          background: 'var(--zebra)', borderBottom: 'var(--border-hair)', fontSize: 'var(--ui-text-sm)', color: 'var(--ink-3)'
+        }}>
+          <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" />
+          <span aria-hidden="true" onClick={toggleAll} style={{ cursor: 'pointer' }}>Seleccionar todas</span>
+        </div>
+      ) : null}
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {rows.map((r, i) => {
+          const parts = r.cells.map((cell, j) => ({ j, col: columns[j] || {}, role: roles[j] || 'field', ...cellParts(cell, columns[j] || {}, r) }));
+          const title = parts.find(p => p.role === 'title');
+          const fields = parts.filter(p => p.role === 'field' && !p.empty);
+          const lead = parts.filter(p => p.role === 'lead' && !p.empty);
+          const trail = parts.filter(p => p.role === 'trail' && !p.empty);
+          return (
+            <li key={keyOf(r, i)} data-selected={selectable ? isSel(r, i) : undefined}
+              onClick={onRowClick ? () => onRowClick(r, i) : undefined}
+              style={{
+                display: 'flex', alignItems: 'flex-start', gap: '12px', padding: 'var(--pad-row)',
+                borderBottom: 'var(--border-hair-soft)', cursor: onRowClick ? 'pointer' : 'default',
+                background: selectable && isSel(r, i) ? 'var(--mut-bg)' : 'transparent'
+              }}>
+              {selectable ? <span style={{ flex: 'none', display: 'flex', marginTop: '2px' }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></span> : null}
+              {lead.map(p => <span key={p.j} style={{ flex: 'none', display: 'flex', marginTop: '2px' }}>{p.node}</span>)}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {title && !title.empty ? (
+                  <div style={{
+                    fontSize: 'var(--ui-text)', fontWeight: 'var(--weight-medium)', lineHeight: 'var(--leading-tight)', overflowWrap: 'anywhere',
+                    color: title.col.muted ? 'var(--ink-2)' : 'var(--ink)', fontFamily: title.col.mono ? 'var(--mono)' : 'inherit'
+                  }}>{title.node}</div>
+                ) : null}
+                {fields.length ? (
+                  <dl style={{
+                    display: 'grid', gridTemplateColumns: 'fit-content(45%) minmax(0, 1fr)', gap: '6px 12px', alignItems: 'baseline',
+                    margin: title && !title.empty ? '10px 0 0' : 0, fontSize: 'var(--ui-text-sm)', lineHeight: 'var(--leading-tight)'
+                  }}>
+                    {fields.map(p => (
+                      <React.Fragment key={p.j}>
+                        <dt style={{ color: 'var(--ink-3)' }}>{p.col.label}</dt>
+                        <dd style={{
+                          margin: 0, minWidth: 0, overflowWrap: 'anywhere',
+                          color: p.col.muted ? 'var(--ink-2)' : 'var(--ink)', fontFamily: p.col.mono ? 'var(--mono)' : 'inherit'
+                        }}>{p.node}</dd>
+                      </React.Fragment>
+                    ))}
+                  </dl>
+                ) : null}
+              </div>
+              {trail.length ? <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: '4px', margin: '-6px -6px 0 0' }}>{trail.map(p => <React.Fragment key={p.j}>{p.node}</React.Fragment>)}</div> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ) : null;
+
   return (
     <div>
-      <div style={{ overflowX: 'auto' }}>
-        <table>
-          <thead>
-            <tr>
-              {selectable ? <th style={{ ...th(), width: 1, paddingRight: 0 }}>{!single && selectAll && selKeys.length ? <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" /> : null}</th> : null}
-              {columns.map((c, i) => <th key={i} style={th(c.align)}>{c.label}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={keyOf(r, i)} aria-selected={selectable ? isSel(r, i) : undefined}
-                onClick={onRowClick ? () => onRowClick(r, i) : undefined}
-                onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}
-                style={{
-                  cursor: onRowClick ? 'pointer' : 'default',
-                  background: selectable && isSel(r, i) ? 'var(--mut-bg)' : hover === i && onRowClick ? 'var(--zebra)' : 'transparent'
-                }}>
-                {selectable ? <td style={{ ...td(), width: 1, paddingRight: 0 }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></td> : null}
-                {r.cells.map((cell, j) => {
-                  const col = columns[j] || {};
-                  const v = isDescriptor(cell) ? cell : { value: cell };
-                  const ic = col.icon ? (typeof col.icon === 'function' ? col.icon(r) : col.icon) : null;
-                  const icon = ic ? <i className={'ti ' + ic} aria-hidden="true" style={{ fontSize: '17px', flex: 'none', color: ICON_TONE[r.tone] || ICON_TONE.mut, marginTop: (v.value != null && v.value !== '') ? '1px' : 0 }} /> : null;
-                  const hasVal = v.value != null && v.value !== '';
-                  return (
-                    <td key={j} style={{ ...td({ align: col.align, mono: col.mono, mut: col.muted }), ...(ic && !hasVal ? { width: 1, paddingRight: 0 } : {}) }}>
-                      {icon && hasVal ? (
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', justifyContent: col.align === 'right' ? 'flex-end' : 'flex-start' }}>
-                          {icon}<div style={{ minWidth: 0 }}>{v.value}{v.sub ? <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{v.sub}</div> : null}</div>
-                        </div>
-                      ) : icon ? <span style={{ display: 'inline-flex', verticalAlign: 'middle' }}>{icon}</span> : (<>
-                        {v.value}
-                        {v.sub ? <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{v.sub}</div> : null}
-                      </>)}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {cards ? list : table}
       {(footer || footerTotal) ? (
         <div style={{
           display: 'flex', gap: '12px', alignItems: 'baseline', padding: '10px 14px',

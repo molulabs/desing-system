@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconButton } from '../core/IconButton.jsx';
+import { NARROW_BREAKPOINT, useNarrow } from '../core/useNarrow.js';
 import { NavItem, renderAnchor } from './NavItem.jsx';
 
 export const DEFAULT_USER_ACTIONS = [
@@ -8,29 +9,10 @@ export const DEFAULT_USER_ACTIONS = [
   { key: 'logout', label: 'Cerrar sesión', icon: 'ti-logout', divider: true }
 ];
 
-/** Below this width (px) the nav is a top bar and a drawer. */
-export const SIDENAV_DRAWER_BREAKPOINT = 768;
+/** Below this width (px) the nav is a top bar and a drawer: the apps' narrow breakpoint. */
+export const SIDENAV_DRAWER_BREAKPOINT = NARROW_BREAKPOINT;
 
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
-
-/** Whether the window is narrower than the breakpoint; false without matchMedia (jsdom) or with 0. */
-function useNarrow(breakpoint) {
-  const query = breakpoint > 0 ? '(max-width: ' + (breakpoint - 0.02) + 'px)' : null;
-  const read = () => Boolean(query && typeof window !== 'undefined' && window.matchMedia && window.matchMedia(query).matches);
-  const [narrow, setNarrow] = React.useState(read);
-  React.useEffect(() => {
-    if (!query || typeof window === 'undefined' || !window.matchMedia) {
-      setNarrow(false);
-      return undefined;
-    }
-    const list = window.matchMedia(query);
-    const update = () => setNarrow(list.matches);
-    update();
-    list.addEventListener('change', update);
-    return () => list.removeEventListener('change', update);
-  }, [query]);
-  return narrow;
-}
 
 function Brand({ initials, brand, sub, showName }) {
   return (

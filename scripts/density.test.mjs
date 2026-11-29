@@ -24,21 +24,21 @@ const adaptive = (feature) => {
     return { px: Number(rule[1]), tokens: declarations(rule[2]) };
 };
 
-const drawerBreakpoint = Number(
-    readFileSync(new URL('../src/navigation/SideNav.jsx', import.meta.url), 'utf8').match(/SIDENAV_DRAWER_BREAKPOINT = (\d+)/)[1]
+const narrowBreakpoint = Number(
+    readFileSync(new URL('../src/core/useNarrow.js', import.meta.url), 'utf8').match(/NARROW_BREAKPOINT = (\d+)/)[1]
 );
 
-test('adaptive is compact from the SideNav drawer breakpoint up', () => {
+test('adaptive is compact from the narrow breakpoint up', () => {
     const wide = adaptive('min-width');
 
-    assert.equal(wide.px, drawerBreakpoint);
+    assert.equal(wide.px, narrowBreakpoint);
     assert.deepEqual(wide.tokens, density('compact'));
 });
 
-test('adaptive is touch below the SideNav drawer breakpoint', () => {
+test('adaptive is touch below the narrow breakpoint', () => {
     const narrow = adaptive('max-width');
 
-    // The same .02px below as the SideNav's own query, so the two never disagree at a fractional width
-    assert.equal(narrow.px, drawerBreakpoint - 0.02);
+    // The same .02px below as useNarrow's query, so the two never disagree at a fractional width
+    assert.equal(narrow.px, narrowBreakpoint - 0.02);
     assert.deepEqual(narrow.tokens, density('touch'));
 });

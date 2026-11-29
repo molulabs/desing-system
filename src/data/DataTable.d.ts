@@ -13,6 +13,13 @@ export interface DataColumn {
    * A function picks the icon per row: r => r.tone === 'alert' ? 'ti-alert-octagon' : 'ti-circle-check'.
    */
   icon?: string | ((row: DataRow) => string | null);
+  /**
+   * Its place on a card, below `cardsBelow`: "title" heads the card (default: the first column with a
+   * label), "hidden" leaves it out. The rest are labelled fields under the title, except where the cell
+   * is empty or a lone dash ("—"). A column without a label (the row's RowActions, a status icon) sits
+   * beside the title: before it, or in the top right corner when it comes after it.
+   */
+  card?: 'title' | 'hidden';
 }
 
 export interface DataRow {
@@ -31,6 +38,7 @@ export interface DataRow {
 
 /**
  * The workhorse: one table per screen, inside a Card with pad={false}.
+ * On a phone (below `cardsBelow`) each row is a card instead, so nothing scrolls sideways.
  */
 export interface DataTableProps {
   columns: DataColumn[];
@@ -55,6 +63,11 @@ export interface DataTableProps {
   selectionMode?: 'single' | 'multiple';
   /** Show the header "seleccionar todas" checkbox (multiple only). Default true. */
   selectAll?: boolean;
+  /**
+   * Window width (px) below which each row is drawn as a card, see `DataColumn.card`. Default 768
+   * (`NARROW_BREAKPOINT`, where the SideNav becomes a top bar); 0 never.
+   */
+  cardsBelow?: number;
 }
 
 export declare function DataTable(props: DataTableProps): React.JSX.Element;

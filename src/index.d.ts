@@ -1,6 +1,7 @@
 export * from './core/Button';
 export * from './core/Card';
 export * from './core/IconButton';
+export * from './core/useNarrow';
 export * from './core/StatGrid';
 export * from './core/StatTile';
 export * from './core/Tag';

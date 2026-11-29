@@ -102,7 +102,7 @@
 
 /* adaptive: a web app on any screen. Compact on a desktop and a tablet;
    touch on a phone, below the width where the SideNav becomes a top bar
-   and a drawer (SIDENAV_DRAWER_BREAKPOINT). Each block repeats compact's
+   and a drawer (NARROW_BREAKPOINT). Each block repeats compact's
    or touch's values (scripts/density.test.mjs keeps them equal); native
    has no viewport and skips them. */
 @media (min-width: 768px) {

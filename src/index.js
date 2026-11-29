@@ -1,6 +1,7 @@
 export { Button } from './core/Button.jsx';
 export { Card } from './core/Card.jsx';
 export { IconButton } from './core/IconButton.jsx';
+export { NARROW_BREAKPOINT, useNarrow } from './core/useNarrow.js';
 export { StatGrid } from './core/StatGrid.jsx';
 export { StatTile } from './core/StatTile.jsx';
 export { Tag } from './core/Tag.jsx';
