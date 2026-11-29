@@ -4,6 +4,7 @@
      compact      → backoffice  (13.5px, 32px rows, mouse)
      comfortable  → landing     (18px body, 48–72px display)
      touch        → mobile      (16px min, 44px tap target)
+     adaptive     → web app     (compact from 768px up, touch below)
    Apply on any ancestor: <body data-density="touch">
    ------------------------------------------------------------- */
 :root {
@@ -97,6 +98,61 @@
   --gap-section: 20px;
   --measure: 40ch;                 /* @kind other */
   --container: 100%;               /* @kind other */
+}
+
+/* adaptive: a web app on any screen. Compact on a desktop and a tablet;
+   touch on a phone, below the width where the SideNav becomes a top bar
+   and a drawer (SIDENAV_DRAWER_BREAKPOINT). Each block repeats compact's
+   or touch's values (scripts/density.test.mjs keeps them equal); native
+   has no viewport and skips them. */
+@media (min-width: 768px) {
+  [data-density="adaptive"] {
+    --ui-text: 13.5px;
+    --ui-text-sm: 12.5px;
+    --ui-text-lg: 15px;
+    --ui-title: 19px;
+    --ui-display-min: 28px;          /* @kind font */
+    --ui-display-max: 28px;          /* @kind font */
+    --ui-display: clamp(var(--ui-display-min), 5.5vw, var(--ui-display-max));  /* @kind font */
+    --row-h: 32px;
+    --tap-min: 28px;
+    --pad-control: 9px 15px;
+    --pad-field: 8px 11px;
+    --dialog-width: 460px;
+    --dialog-pad: 24px;
+    --field-mono: 13px;           /* @kind font */
+    --pad-row: 10px 14px;
+    --pad-screen: 26px 28px 48px;
+    --gap-stack: 14px;
+    --gap-section: 22px;
+    --measure: 72ch;                 /* @kind other */
+    --container: 100%;               /* @kind other */
+  }
+}
+
+@media (max-width: 767.98px) {
+  [data-density="adaptive"] {
+    --ui-text: 16px;
+    --ui-text-sm: 14px;
+    --ui-text-lg: 18px;
+    --ui-title: 22px;
+    --ui-display-min: 30px;          /* @kind font */
+    --ui-display-max: 30px;          /* @kind font */
+    --ui-display: clamp(var(--ui-display-min), 5.5vw, var(--ui-display-max));  /* @kind font */
+    --row-h: 56px;
+    --tap-min: 44px;
+    --pad-control: 14px 18px;
+    --pad-field: 11px 14px;
+    --dialog-width: 100%;
+    --dialog-pad: 16px;
+    --field-mono: 16px;          /* @kind font */
+    --pad-row: 14px 16px;
+    --pad-screen: 16px 16px 88px;
+    --gap-stack: 12px;
+    --gap-section: 20px;
+    --measure: 40ch;                 /* @kind other */
+    --container: 100%;               /* @kind other */
+  }
 }
 
 [data-density] { font-size: var(--ui-text); line-height: var(--leading-normal); }

@@ -46,7 +46,8 @@ export interface UserAction {
  *
  * It renders as a row child from the breakpoint up and as a column child below it, so the parent
  * must lay it out in a row on wide screens and in a column on narrow ones (with 768, Panda's
- * `md`): `flexDirection={{ base: 'column', md: 'row' }}`.
+ * `md`): `flexDirection={{ base: 'column', md: 'row' }}`. Give that parent
+ * `data-density="adaptive"` too, so the page switches from compact to touch at the same width.
  */
 export interface SideNavProps {
   brand?: string;

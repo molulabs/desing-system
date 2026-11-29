@@ -1,7 +1,8 @@
 import React from 'react';
 
+// minHeight: the density's tap target, which only touch (44px) makes taller than the padding does
 const base = {
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '9px',
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '9px', minHeight: 'var(--tap-min)',
   fontFamily: 'var(--sans)', fontWeight: 'var(--weight-medium)', borderRadius: 'var(--r)',
   textDecoration: 'none', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background var(--dur-fast), border-color var(--dur-fast)'
 };
@@ -9,7 +10,7 @@ const base = {
 const sizes = {
   md: { padding: 'var(--pad-button)', fontSize: 'var(--text-md)' },
   sm: { padding: 'var(--pad-button-sm)', fontSize: 'var(--text-base)' },
-  lg: { padding: 'var(--pad-control)', fontSize: 'var(--ui-text-lg)', minHeight: 'var(--tap-min)' }
+  lg: { padding: 'var(--pad-control)', fontSize: 'var(--ui-text-lg)' }
 };
 
 // Border as longhands: hover only swaps borderColor, and React warns when a longhand is removed while
