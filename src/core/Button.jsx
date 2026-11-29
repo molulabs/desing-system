@@ -7,6 +7,11 @@ const base = {
   textDecoration: 'none', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background var(--dur-fast), border-color var(--dur-fast)'
 };
 
+// Set by TableToolbar on a phone: each button fills a cell of its three-column grid, and a long label
+// takes two lines without growing past the 44px tap target
+export const ButtonFill = React.createContext(false);
+const filled = { width: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15, padding: '4px 8px', gap: '6px' };
+
 const sizes = {
   md: { padding: 'var(--pad-button)', fontSize: 'var(--text-md)' },
   sm: { padding: 'var(--pad-button-sm)', fontSize: 'var(--text-base)' },
@@ -33,9 +38,10 @@ const hovers = {
 
 export function Button({ tone = 'primary', size = 'md', icon, disabled, href, onClick, style, children, ...rest }) {
   const [hover, setHover] = React.useState(false);
+  const fill = React.useContext(ButtonFill);
   const Tag = href ? 'a' : 'button';
   const css = {
-    ...base, ...sizes[size] || sizes.md, ...tones[tone] || tones.primary,
+    ...base, ...sizes[size] || sizes.md, ...tones[tone] || tones.primary, ...(fill ? filled : {}),
     ...(hover && !disabled ? hovers[tone] || {} : {}),
     ...(disabled ? { opacity: .45, cursor: 'not-allowed' } : {}),
     ...style

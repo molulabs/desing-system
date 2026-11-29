@@ -1,6 +1,6 @@
 import React from 'react';
 import * as ReactDOM from 'react-dom';
-import { Button } from '../core/Button.jsx';
+import { Button, ButtonFill } from '../core/Button.jsx';
 import { NARROW_BREAKPOINT, useNarrow } from '../core/useNarrow.js';
 
 // With a bundler ReactDOM is the imported module. Claude Design strips imports and loads ReactDOM
@@ -54,6 +54,9 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
   const [shown, setShown] = React.useState(false);
   // On a phone the filters fold behind a "Filtros" button, so the table starts near the top
   const collapse = useNarrow(collapseFiltersBelow) && Boolean(filters);
+  // and the actions go first, three to a row
+  const phone = useNarrow();
+  const stacked = (collapse || phone) && !inlineSel;
   const [open, setOpen] = React.useState(false);
   const [counted, setCounted] = React.useState(0);
   const recount = () => {
@@ -80,7 +83,16 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [floating, sel, onClearSelection]);
-  const actionsBox = (node, ownRow) => node ? <div key="actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flex: ownRow ? '1 1 100%' : 'none', maxWidth: '100%' }}>{node}</div> : null;
+  // grid: on a phone, left-aligned in three equal columns, each Button as wide as its cell. The provider is
+  // always there, so crossing the breakpoint doesn't remount the actions
+  const actionsBox = (node, layout) => node ? (
+    <div key="actions" style={layout === 'grid' ? {
+      display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px', alignItems: 'center', flex: '1 1 100%', minWidth: 0
+    } : {
+      display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto',
+      flex: layout === 'row' ? '1 1 100%' : 'none', maxWidth: '100%'
+    }}><ButtonFill.Provider value={layout === 'grid'}>{node}</ButtonFill.Provider></div>
+  ) : null;
   const bar = floating && sel ? portal(
     <div role="region" aria-label="Acciones sobre la selección" data-theme={scope.theme} data-density={scope.density} style={{
       position: 'fixed', left: '50%', bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', zIndex: 70,
@@ -126,10 +138,10 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
       ...(inlineSel ? { background: 'var(--mut-bg)', border: '1px solid var(--chrome)', borderRadius: 'var(--r)', padding: '6px 8px 6px 12px' } : {}),
       ...style
     }}>
-      {toggle ? [
+      {stacked ? [
         // On a phone, top to bottom: the actions, the "Filtros" button and its panel, then the table. Keyed,
         // so a resize across the breakpoint moves the filters without remounting them
-        actionsBox(actions, true), toggle, filtersBox
+        actionsBox(actions, phone ? 'grid' : 'row'), toggle, filters ? filtersBox : null
       ] : [
         inlineSel ? <Count key="count" selection={selection} onClearSelection={onClearSelection} /> : filtersBox,
         actionsBox(inlineSel ? selectionActions : actions)

@@ -7,7 +7,11 @@ export interface TableToolbarProps {
    * On a phone (below `collapseFiltersBelow`) they fold behind a "Filtros" button and open one per row.
    */
   filters?: React.ReactNode;
-  /** Right side: page actions — Exportar (secondary), Nuevo registro (primary). Wraps below filters when narrow. */
+  /**
+   * Right side: page actions — Exportar (secondary), Nuevo registro (primary). Wraps below filters when narrow.
+   * On a phone (below `NARROW_BREAKPOINT`) they go first, left-aligned, three to a row: each child is a cell,
+   * and a Button or BrandButton fills it, its label on two lines if it is long.
+   */
   actions?: React.ReactNode;
   /** Number of selected rows. When > 0, filters are replaced by "N seleccionados" and actions by selectionActions. */
   selection?: number;
