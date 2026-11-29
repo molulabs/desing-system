@@ -5,6 +5,8 @@ export interface TableToolbarProps {
    * Left side: any controls — TextInput, Autocomplete, Select, DateRange, FilterBar, SegmentedControl.
    * Pass them as a fragment; each child becomes a grid cell that wraps on narrow screens.
    * On a phone (below `collapseFiltersBelow`) they fold behind a "Filtros" button and open one per row.
+   * Wider (a tablet), they fold too when the actions beside them would leave them a single column: the button
+   * goes left of the actions, in their row, and opens them full width below, as many per row as fit.
    */
   filters?: React.ReactNode;
   /**
@@ -29,7 +31,7 @@ export interface TableToolbarProps {
   filtersMin?: number;
   /**
    * Window width (px) below which the filters fold behind a "Filtros" button that shows how many are set.
-   * Default 768 (`NARROW_BREAKPOINT`); 0 never.
+   * Default 768 (`NARROW_BREAKPOINT`). 0 never folds them, neither on a phone nor beside crowding actions.
    */
   collapseFiltersBelow?: number;
   /**
