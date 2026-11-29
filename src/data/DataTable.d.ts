@@ -39,6 +39,8 @@ export interface DataRow {
 /**
  * The workhorse: one table per screen, inside a Card with pad={false}.
  * On a phone (below `cardsBelow`) each row is a card instead, so nothing scrolls sideways.
+ * Wider, a last column without a label (the row's RowActions) stays on the right edge while a table too
+ * wide for its box scrolls under it, with a shadow while something is under it.
  */
 export interface DataTableProps {
   columns: DataColumn[];

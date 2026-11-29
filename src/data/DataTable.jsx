@@ -83,6 +83,30 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
   const cards = useNarrow(cardsBelow);
   const [hover, setHover] = React.useState(-1);
   const last = React.useRef(-1);
+  // A last column without a label (the row's ⋮) stays on the right edge while a wide table scrolls
+  // under it, so the actions never go off-screen. The shadow shows only while something is under it
+  const pin = !cards && columns.length > 0 && !hasLabel(columns[columns.length - 1]);
+  // The scrolling box as state: it is a new element whenever the table comes back after the empty state
+  const [el, setScroller] = React.useState(null);
+  const [covering, setCovering] = React.useState(false);
+  // A pinned cell is a stacking context, so the menu its ⋮ opens would go under the next rows' cells:
+  // the row last clicked there stays on top of them
+  const [raised, setRaised] = React.useState(-1);
+  React.useLayoutEffect(() => {
+    if (!pin || !el) return undefined;
+    const check = () => setCovering(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
+    if (ro) {
+      ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
+    }
+    return () => {
+      el.removeEventListener('scroll', check);
+      if (ro) ro.disconnect();
+    };
+  }, [pin, el]);
   const keyOf = (r, i) => (r.id != null ? r.id : i);
   const keys = rows.map(keyOf);
   const isSel = (r, i) => selected.includes(keyOf(r, i));
@@ -109,36 +133,42 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
   if (!rows.length && empty) return <div style={{ padding: '32px 16px', display: 'flex', justifyContent: 'center' }}>{empty}</div>;
   const showSelectAll = selectable && !single && selectAll && selKeys.length > 0;
 
+  const pinned = (j, background, i) => pin && j === columns.length - 1 ? {
+    position: 'sticky', right: 0, zIndex: i === raised ? 2 : 1, background,
+    boxShadow: covering ? '-6px 0 6px -6px rgba(0, 0, 0, .18), inset 1px 0 0 var(--line-soft)' : 'none'
+  } : null;
+
   const table = (
-    <div style={{ overflowX: 'auto' }}>
+    <div ref={setScroller} style={{ overflowX: 'auto' }}>
       <table>
         <thead>
           <tr>
             {selectable ? <th style={{ ...th(), width: 1, paddingRight: 0 }}>{showSelectAll ? <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" /> : null}</th> : null}
-            {columns.map((c, i) => <th key={i} style={th(c.align)}>{c.label}</th>)}
+            {columns.map((c, i) => <th key={i} style={{ ...th(c.align), ...pinned(i, 'var(--zebra)') }}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={keyOf(r, i)} aria-selected={selectable ? isSel(r, i) : undefined}
-              onClick={onRowClick ? () => onRowClick(r, i) : undefined}
-              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}
-              style={{
-                cursor: onRowClick ? 'pointer' : 'default',
-                background: selectable && isSel(r, i) ? 'var(--mut-bg)' : hover === i && onRowClick ? 'var(--zebra)' : 'transparent'
-              }}>
-              {selectable ? <td style={{ ...td(), width: 1, paddingRight: 0 }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></td> : null}
-              {r.cells.map((cell, j) => {
-                const col = columns[j] || {};
-                const { iconOnly, node } = cellParts(cell, col, r);
-                return (
-                  <td key={j} style={{ ...td({ align: col.align, mono: col.mono, mut: col.muted }), ...(iconOnly ? { width: 1, paddingRight: 0 } : {}) }}>
-                    {node}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+          {rows.map((r, i) => {
+            const bg = selectable && isSel(r, i) ? 'var(--mut-bg)' : hover === i && onRowClick ? 'var(--zebra)' : null;
+            return (
+              <tr key={keyOf(r, i)} aria-selected={selectable ? isSel(r, i) : undefined}
+                onClick={onRowClick ? () => onRowClick(r, i) : undefined}
+                onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}
+                style={{ cursor: onRowClick ? 'pointer' : 'default', background: bg || 'transparent' }}>
+                {selectable ? <td style={{ ...td(), width: 1, paddingRight: 0 }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></td> : null}
+                {r.cells.map((cell, j) => {
+                  const col = columns[j] || {};
+                  const { iconOnly, node } = cellParts(cell, col, r);
+                  return (
+                    <td key={j} onClickCapture={pin && j === columns.length - 1 ? () => setRaised(i) : undefined}
+                      style={{ ...td({ align: col.align, mono: col.mono, mut: col.muted }), ...(iconOnly ? { width: 1, paddingRight: 0 } : {}), ...pinned(j, bg || 'var(--card)', i) }}>
+                      {node}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
