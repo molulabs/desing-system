@@ -1,5 +1,7 @@
 import React from 'react';
 import * as ReactDOM from 'react-dom';
+import { Button } from '../core/Button.jsx';
+import { NARROW_BREAKPOINT, useNarrow } from '../core/useNarrow.js';
 
 // With a bundler ReactDOM is the imported module. Claude Design strips imports and loads ReactDOM
 // as a global, so the name may be undeclared there: check it with typeof, then try window.ReactDOM.
@@ -7,6 +9,25 @@ const portal = (node, target) => {
   const RD = typeof ReactDOM !== 'undefined' && ReactDOM.createPortal ? ReactDOM : typeof window !== 'undefined' && window.ReactDOM;
   return RD && RD.createPortal && target ? RD.createPortal(node, target) : node;
 };
+
+const NOT_A_FILTER = ['radio', 'hidden', 'button', 'submit', 'reset', 'file', 'range', 'color', 'image'];
+
+/**
+ * How many filters are set: a text with something typed, a select off its placeholder (value ""), a ticked
+ * chip. Radios are left out (one of them is always on) and so is anything disabled.
+ */
+function countActive(root) {
+  if (!root) return 0;
+  let n = 0;
+  root.querySelectorAll('input, select').forEach(el => {
+    if (el.disabled) return;
+    if (el.tagName === 'SELECT') { if (el.value !== '') n++; return; }
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    if (type === 'checkbox') { if (el.checked) n++; return; }
+    if (!NOT_A_FILTER.includes(type) && el.value.trim() !== '') n++;
+  });
+  return n;
+}
 
 function Count({ selection, onClearSelection }) {
   return (
@@ -22,13 +43,26 @@ function Count({ selection, onClearSelection }) {
   );
 }
 
-export function TableToolbar({ filters, actions, selection = 0, selectionActions, onClearSelection, selectionPlacement = 'inline', filtersMin = 180, style }) {
+export function TableToolbar({ filters, actions, selection = 0, selectionActions, onClearSelection, selectionPlacement = 'inline', filtersMin = 180, collapseFiltersBelow = NARROW_BREAKPOINT, activeFilters, style }) {
   const floating = selectionPlacement === 'floating';
   const sel = selection > 0;
   const inlineSel = sel && !floating;
   const anchor = React.useRef(null);
+  const filtersRef = React.useRef(null);
+  const panelId = React.useId();
   const [scope, setScope] = React.useState({});
   const [shown, setShown] = React.useState(false);
+  // On a phone the filters fold behind a "Filtros" button, so the table starts near the top
+  const collapse = useNarrow(collapseFiltersBelow) && Boolean(filters);
+  const [open, setOpen] = React.useState(false);
+  const [counted, setCounted] = React.useState(0);
+  const recount = () => {
+    const n = collapse ? countActive(filtersRef.current) : 0;
+    setCounted(c => (c === n ? c : n));
+  };
+  // After every render: the page re-renders the toolbar whenever one of its filters changes
+  React.useLayoutEffect(recount);
+  const active = activeFilters ?? counted;
   React.useLayoutEffect(() => {
     if (!floating || !anchor.current) return;
     const th = anchor.current.closest('[data-theme]'), dn = anchor.current.closest('[data-density]');
@@ -46,7 +80,7 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [floating, sel, onClearSelection]);
-  const actionsBox = node => node ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flex: 'none', maxWidth: '100%' }}>{node}</div> : null;
+  const actionsBox = (node, ownRow) => node ? <div key="actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flex: ownRow ? '1 1 100%' : 'none', maxWidth: '100%' }}>{node}</div> : null;
   const bar = floating && sel ? portal(
     <div role="region" aria-label="Acciones sobre la selección" data-theme={scope.theme} data-density={scope.density} style={{
       position: 'fixed', left: '50%', bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', zIndex: 70,
@@ -60,6 +94,31 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
       <Count selection={selection} onClearSelection={onClearSelection} />
       {actionsBox(selectionActions)}
     </div>, anchor.current && anchor.current.ownerDocument.body) : null;
+  const toggle = collapse && !inlineSel ? (
+    <Button key="toggle" tone="secondary" size="sm" icon="ti-adjustments-horizontal" aria-expanded={open} aria-controls={panelId}
+      aria-label={active ? 'Filtros, ' + active + (active === 1 ? ' activo' : ' activos') : undefined}
+      onClick={() => setOpen(o => !o)}>
+      Filtros
+      {active ? (
+        <span aria-hidden="true" style={{
+          minWidth: 20, height: 20, padding: '0 6px', boxSizing: 'border-box', borderRadius: '10px',
+          background: 'var(--chrome)', color: '#fff', fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-medium)',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1
+        }}>{active}</span>
+      ) : null}
+    </Button>
+  ) : null;
+  // Collapsed, the filters stay mounted but hidden: they keep what was typed and still count as active
+  const filtersBox = (
+    <div key="filters" ref={filtersRef} id={collapse ? panelId : undefined} onChange={recount} onInput={recount} style={collapse ? {
+      // A row of its own right under the button
+      display: open ? 'grid' : 'none', gridTemplateColumns: 'minmax(0, 1fr)', gap: '8px',
+      flex: '1 1 100%', minWidth: 0
+    } : {
+      display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, ' + filtersMin + 'px), max-content))',
+      gap: '8px', alignItems: 'center', flex: '1 1 ' + filtersMin + 'px', minWidth: 0
+    }}>{filters}</div>
+  );
   return (
     <div ref={anchor} role="toolbar" style={{
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 16px',
@@ -67,13 +126,14 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
       ...(inlineSel ? { background: 'var(--mut-bg)', border: '1px solid var(--chrome)', borderRadius: 'var(--r)', padding: '6px 8px 6px 12px' } : {}),
       ...style
     }}>
-      {inlineSel ? <Count selection={selection} onClearSelection={onClearSelection} /> : (
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, ' + filtersMin + 'px), max-content))',
-          gap: '8px', alignItems: 'center', flex: '1 1 ' + filtersMin + 'px', minWidth: 0
-        }}>{filters}</div>
-      )}
-      {actionsBox(inlineSel ? selectionActions : actions)}
+      {toggle ? [
+        // On a phone, top to bottom: the actions, the "Filtros" button and its panel, then the table. Keyed,
+        // so a resize across the breakpoint moves the filters without remounting them
+        actionsBox(actions, true), toggle, filtersBox
+      ] : [
+        inlineSel ? <Count key="count" selection={selection} onClearSelection={onClearSelection} /> : filtersBox,
+        actionsBox(inlineSel ? selectionActions : actions)
+      ]}
       {bar}
     </div>
   );

@@ -4,6 +4,7 @@ export interface TableToolbarProps {
   /**
    * Left side: any controls — TextInput, Autocomplete, Select, DateRange, FilterBar, SegmentedControl.
    * Pass them as a fragment; each child becomes a grid cell that wraps on narrow screens.
+   * On a phone (below `collapseFiltersBelow`) they fold behind a "Filtros" button and open one per row.
    */
   filters?: React.ReactNode;
   /** Right side: page actions — Exportar (secondary), Nuevo registro (primary). Wraps below filters when narrow. */
@@ -22,6 +23,17 @@ export interface TableToolbarProps {
   selectionPlacement?: 'inline' | 'floating';
   /** Min width in px of each filter cell before wrapping. Default 180. */
   filtersMin?: number;
+  /**
+   * Window width (px) below which the filters fold behind a "Filtros" button that shows how many are set.
+   * Default 768 (`NARROW_BREAKPOINT`); 0 never.
+   */
+  collapseFiltersBelow?: number;
+  /**
+   * How many filters are set, for the "Filtros" button. By default the toolbar counts them itself: a text
+   * with something typed, a select off its placeholder (value ""), a ticked checkbox; never a radio.
+   * Pass it when a filter's empty state is something else.
+   */
+  activeFilters?: number;
   style?: React.CSSProperties;
 }
 /**
