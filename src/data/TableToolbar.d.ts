@@ -1,5 +1,16 @@
 import * as React from 'react';
 
+export interface TableToolbarSelectAll {
+  /** How many rows that is: the ones that can be chosen, on every page. */
+  count: number;
+  /**
+   * They are all chosen: the bar adds "de todas las páginas" to the count in place of the link. The count is
+   * still `selection`, so pass `selection={count}` too.
+   */
+  selected?: boolean;
+  onSelect: () => void;
+}
+
 export interface TableToolbarProps {
   /**
    * Left side: any controls — TextInput, Autocomplete, Select, DateRange, FilterBar, SegmentedControl.
@@ -21,6 +32,12 @@ export interface TableToolbarProps {
   selectionActions?: React.ReactNode;
   /** Shows a ✕ before the count that clears the selection. */
   onClearSelection?: () => void;
+  /**
+   * Offers to choose every row of the list, not only the page's, as Gmail does: after the count, a link reads
+   * "Seleccionar los 312 de todas las páginas". Pass it once the page's rows are all chosen and more can be;
+   * leave it out otherwise. Choosing them is the page's to do (a filter sent to the server, not ids).
+   */
+  selectAll?: TableToolbarSelectAll;
   /**
    * Where the selection bar appears. 'inline' (default): replaces filters/actions in place.
    * 'floating': filters and actions stay; a bar with the count and selectionActions floats centered at the

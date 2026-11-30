@@ -5,22 +5,35 @@ import { NARROW_BREAKPOINT, useNarrow } from '../core/useNarrow.js';
 import { portal, scopeOf } from '../core/portal.js';
 import { useEscape } from '../core/useEscape.js';
 import { countActive } from './filterCount.js';
+import { formatCount } from './formatCount.js';
 
-function Count({ selection, onClearSelection }) {
+// "N seleccionados", then Gmail's offer to go past the page: a link to choose every row, or, once they are,
+// what the count now covers
+function Count({ selection, onClearSelection, selectAll }) {
+  const all = Boolean(selectAll && selectAll.selected);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 auto', minWidth: 0 }}>
-      {onClearSelection ? <button type="button" aria-label="Quitar selección" onClick={onClearSelection} style={{
-        border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--ink-2)', display: 'inline-flex',
-        alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 'var(--r-sm)', fontSize: '16px', padding: 0
-      }}><i className="ti ti-x" /></button> : null}
-      <span style={{ fontSize: 'var(--ui-text)', fontWeight: 500, color: 'var(--ink)', whiteSpace: 'nowrap' }}>
-        {selection} {selection === 1 ? 'seleccionado' : 'seleccionados'}
-      </span>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 10px', flex: '1 1 auto', minWidth: 0 }}>
+      {/* The ✕ and the count stay together: the count's text wraps instead */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+        {onClearSelection ? <button type="button" aria-label="Quitar selección" onClick={onClearSelection} style={{
+          border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--ink-2)', display: 'inline-flex', flex: 'none',
+          alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 'var(--r-sm)', fontSize: '16px', padding: 0
+        }}><i className="ti ti-x" /></button> : null}
+        <span role="status" style={{ fontSize: 'var(--ui-text)', fontWeight: 500, color: 'var(--ink)', minWidth: 0 }}>
+          <span style={{ whiteSpace: 'nowrap' }}>{formatCount(selection)} {selection === 1 ? 'seleccionado' : 'seleccionados'}</span>
+          {all ? <span style={{ fontWeight: 400, color: 'var(--ink-2)' }}> de todas las páginas</span> : null}
+        </span>
+      </div>
+      {selectAll && !all ? <button type="button" onClick={selectAll.onSelect} style={{
+        border: 0, background: 'transparent', cursor: 'pointer', padding: 0, minHeight: 'var(--tap-min)',
+        font: 'inherit', fontSize: 'var(--ui-text)', fontWeight: 500, color: 'var(--ink)', textAlign: 'left',
+        textDecoration: 'underline', textDecorationColor: 'var(--leather)', textUnderlineOffset: 3
+      }}>Seleccionar los {formatCount(selectAll.count)} de todas las páginas</button> : null}
     </div>
   );
 }
 
-export function TableToolbar({ filters, actions, selection = 0, selectionActions, onClearSelection, selectionPlacement = 'inline', filtersMin = 180, collapseFiltersBelow = NARROW_BREAKPOINT, activeFilters, style }) {
+export function TableToolbar({ filters, actions, selection = 0, selectionActions, onClearSelection, selectAll, selectionPlacement = 'inline', filtersMin = 180, collapseFiltersBelow = NARROW_BREAKPOINT, activeFilters, style }) {
   const floating = selectionPlacement === 'floating';
   const sel = selection > 0;
   const inlineSel = sel && !floating;
@@ -104,7 +117,7 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
       background: 'var(--card)', border: '1px solid var(--chrome)', borderRadius: 'var(--r)',
       boxShadow: 'var(--shadow-menu)', fontFamily: 'var(--sans)', color: 'var(--ink)'
     }}>
-      <Count selection={selection} onClearSelection={onClearSelection} />
+      <Count selection={selection} onClearSelection={onClearSelection} selectAll={selectAll} />
       {actionsBox(selectionActions)}
     </div>, anchor.current && anchor.current.ownerDocument.body) : null;
   const toggle = collapse ? (
@@ -141,7 +154,7 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
         // On a phone, top to bottom: the actions, the "Filtros" button and its panel, then the table
         actionsBox(actions, phone ? 'grid' : 'row'), toggle, filters ? filtersBox : null
       ] : [
-        inlineSel ? <Count key="count" selection={selection} onClearSelection={onClearSelection} /> : filtersBox,
+        inlineSel ? <Count key="count" selection={selection} onClearSelection={onClearSelection} selectAll={selectAll} /> : filtersBox,
         actionsBox(inlineSel ? selectionActions : actions)
       ]}
       {bar}

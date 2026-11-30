@@ -1,6 +1,6 @@
 import React from 'react';
+import { formatCount } from './formatCount.js';
 
-const fmt = n => n.toLocaleString('es-AR');
 function pages(cur, count) {
   if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
   const out = [1];
@@ -27,7 +27,7 @@ export function Pagination({ page = 1, pageSize = 20, total = 0, onPage, pageSiz
   return (
     <nav aria-label="Paginación" aria-busy={disabled || undefined} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '8px 14px', borderTop: 'var(--border-hair-soft)', ...style }}>
       <span style={{ marginRight: 'auto', fontSize: 'var(--ui-text-sm)', color: 'var(--ink-3)' }}>
-        <span style={{ fontFamily: 'var(--mono)', color: 'var(--ink-2)' }}>{fmt(from)}–{fmt(to)}</span> de <span style={{ fontFamily: 'var(--mono)', color: 'var(--ink-2)' }}>{fmt(total)}</span>
+        <span style={{ fontFamily: 'var(--mono)', color: 'var(--ink-2)' }}>{formatCount(from)}–{formatCount(to)}</span> de <span style={{ fontFamily: 'var(--mono)', color: 'var(--ink-2)' }}>{formatCount(total)}</span>
       </span>
       {pageSizes && onPageSize ? (
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--ui-text-sm)', color: 'var(--ink-3)' }}>
