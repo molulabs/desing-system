@@ -1,13 +1,18 @@
 import React from 'react';
+import { useEscape } from '../core/useEscape.js';
+import { useScrim } from '../core/scrim.js';
 
 export function Dialog({ open = true, title, children, note, confirmLabel = 'Confirmar', cancelLabel = 'Volver', onConfirm, onCancel, tone = 'primary', contained }) {
+  useEscape(open, () => { if (onCancel) onCancel(); });
+  const scrim = useScrim(onCancel);
+
   if (!open) return null;
   const btn = {
     borderRadius: 'var(--r)', padding: 'var(--pad-control)', minHeight: 'var(--tap-min)',
     fontSize: 'var(--ui-text)', fontFamily: 'var(--sans)'
   };
   return (
-    <div onClick={onCancel} style={{
+    <div {...scrim} style={{
       position: contained ? 'absolute' : 'fixed', inset: 0, background: 'var(--scrim)', display: 'flex',
       alignItems: 'center', justifyContent: 'center', padding: 'var(--dialog-pad)', zIndex: 60
     }}>

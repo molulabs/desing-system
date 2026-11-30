@@ -7,12 +7,13 @@ const th = (align) => ({
   background: 'var(--zebra)', whiteSpace: 'nowrap'
 });
 
-const td = (o = {}) => ({
+// A muted column is set in --ink-2 and a mono one in Plex Mono, in a cell and on a card alike
+const ink = col => ({ color: col.muted ? 'var(--ink-2)' : 'var(--ink)', fontFamily: col.mono ? 'var(--mono)' : 'inherit' });
+
+const td = (col = {}) => ({
   padding: 'var(--pad-cell)', borderBottom: 'var(--border-hair-soft)',
-  fontSize: o.mono ? '13px' : 'var(--text-base)', textAlign: o.align || 'left',
-  color: o.mut ? 'var(--ink-2)' : 'var(--ink)',
-  fontFamily: o.mono ? 'var(--mono)' : 'inherit',
-  whiteSpace: o.align === 'right' ? 'nowrap' : 'normal'
+  fontSize: col.mono ? '13px' : 'var(--text-base)', textAlign: col.align || 'left', ...ink(col),
+  whiteSpace: col.align === 'right' ? 'nowrap' : 'normal'
 });
 
 // A cell is a { value, sub } descriptor only if it's a plain object that isn't a React element
@@ -85,13 +86,11 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
   const last = React.useRef(-1);
   // A last column without a label (the row's ⋮) stays on the right edge while a wide table scrolls
   // under it, so the actions never go off-screen. The shadow shows only while something is under it
-  const pin = !cards && columns.length > 0 && !hasLabel(columns[columns.length - 1]);
+  const pinCol = !cards && columns.length > 0 && !hasLabel(columns[columns.length - 1]) ? columns.length - 1 : -1;
+  const pin = pinCol >= 0;
   // The scrolling box as state: it is a new element whenever the table comes back after the empty state
   const [el, setScroller] = React.useState(null);
   const [covering, setCovering] = React.useState(false);
-  // A pinned cell is a stacking context, so the menu its ⋮ opens would go under the next rows' cells:
-  // the row last clicked there stays on top of them
-  const [raised, setRaised] = React.useState(-1);
   React.useLayoutEffect(() => {
     if (!pin || !el) return undefined;
     const check = () => setCovering(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
@@ -131,19 +130,20 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
     onSelectedChange && onSelectedChange(next);
   };
   if (!rows.length && empty) return <div style={{ padding: '32px 16px', display: 'flex', justifyContent: 'center' }}>{empty}</div>;
-  const showSelectAll = selectable && !single && selectAll && selKeys.length > 0;
 
-  const pinned = (j, background, i) => pin && j === columns.length - 1 ? {
-    position: 'sticky', right: 0, zIndex: i === raised ? 2 : 1, background,
+  const allBox = selectable && !single && selectAll && selKeys.length > 0 ? <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" /> : null;
+  const rowBox = (r, i) => <Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" />;
+  const pinned = (j, background) => j === pinCol ? {
+    position: 'sticky', right: 0, zIndex: 1, background,
     boxShadow: covering ? '-6px 0 6px -6px rgba(0, 0, 0, .18), inset 1px 0 0 var(--line-soft)' : 'none'
   } : null;
 
-  const table = (
+  const table = cards ? null : (
     <div ref={setScroller} style={{ overflowX: 'auto' }}>
       <table>
         <thead>
           <tr>
-            {selectable ? <th style={{ ...th(), width: 1, paddingRight: 0 }}>{showSelectAll ? <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" /> : null}</th> : null}
+            {selectable ? <th style={{ ...th(), width: 1, paddingRight: 0 }}>{allBox}</th> : null}
             {columns.map((c, i) => <th key={i} style={{ ...th(c.align), ...pinned(i, 'var(--zebra)') }}>{c.label}</th>)}
           </tr>
         </thead>
@@ -155,13 +155,12 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
                 onClick={onRowClick ? () => onRowClick(r, i) : undefined}
                 onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}
                 style={{ cursor: onRowClick ? 'pointer' : 'default', background: bg || 'transparent' }}>
-                {selectable ? <td style={{ ...td(), width: 1, paddingRight: 0 }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></td> : null}
+                {selectable ? <td style={{ ...td(), width: 1, paddingRight: 0 }}>{rowBox(r, i)}</td> : null}
                 {r.cells.map((cell, j) => {
                   const col = columns[j] || {};
                   const { iconOnly, node } = cellParts(cell, col, r);
                   return (
-                    <td key={j} onClickCapture={pin && j === columns.length - 1 ? () => setRaised(i) : undefined}
-                      style={{ ...td({ align: col.align, mono: col.mono, mut: col.muted }), ...(iconOnly ? { width: 1, paddingRight: 0 } : {}), ...pinned(j, bg || 'var(--card)', i) }}>
+                    <td key={j} style={{ ...td(col), ...(iconOnly ? { width: 1, paddingRight: 0 } : {}), ...pinned(j, bg || 'var(--card)') }}>
                       {node}
                     </td>
                   );
@@ -179,22 +178,24 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
   const roles = cards ? cardRoles(columns) : [];
   const list = cards ? (
     <div>
-      {showSelectAll ? (
+      {allBox ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: '12px', padding: 'var(--pad-row)', paddingTop: '8px', paddingBottom: '8px',
           background: 'var(--zebra)', borderBottom: 'var(--border-hair)', fontSize: 'var(--ui-text-sm)', color: 'var(--ink-3)'
         }}>
-          <Box state={allState} onToggle={toggleAll} label="Seleccionar todas" />
+          {allBox}
           <span aria-hidden="true" onClick={toggleAll} style={{ cursor: 'pointer' }}>Seleccionar todas</span>
         </div>
       ) : null}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {rows.map((r, i) => {
-          const parts = r.cells.map((cell, j) => ({ j, col: columns[j] || {}, role: roles[j] || 'field', ...cellParts(cell, columns[j] || {}, r) }));
-          const title = parts.find(p => p.role === 'title');
-          const fields = parts.filter(p => p.role === 'field' && !p.empty);
-          const lead = parts.filter(p => p.role === 'lead' && !p.empty);
-          const trail = parts.filter(p => p.role === 'trail' && !p.empty);
+          const parts = r.cells.map((cell, j) => {
+            const col = columns[j] || {};
+            return { j, col, role: roles[j] || 'field', ...cellParts(cell, col, r) };
+          });
+          const shown = role => parts.filter(p => p.role === role && !p.empty);
+          const [title] = shown('title');
+          const fields = shown('field'), lead = shown('lead'), trail = shown('trail');
           return (
             <li key={keyOf(r, i)} data-selected={selectable ? isSel(r, i) : undefined}
               onClick={onRowClick ? () => onRowClick(r, i) : undefined}
@@ -203,27 +204,24 @@ export function DataTable({ columns, rows = [], onRowClick, footer, footerTotal,
                 borderBottom: 'var(--border-hair-soft)', cursor: onRowClick ? 'pointer' : 'default',
                 background: selectable && isSel(r, i) ? 'var(--mut-bg)' : 'transparent'
               }}>
-              {selectable ? <span style={{ flex: 'none', display: 'flex', marginTop: '2px' }}><Box state={isSel(r, i)} radio={single} disabled={!canSel(r)} onToggle={shift => toggleRow(i, shift)} label="Seleccionar fila" /></span> : null}
+              {selectable ? <span style={{ flex: 'none', display: 'flex', marginTop: '2px' }}>{rowBox(r, i)}</span> : null}
               {lead.map(p => <span key={p.j} style={{ flex: 'none', display: 'flex', marginTop: '2px' }}>{p.node}</span>)}
               <div style={{ flex: 1, minWidth: 0 }}>
-                {title && !title.empty ? (
+                {title ? (
                   <div style={{
                     fontSize: 'var(--ui-text)', fontWeight: 'var(--weight-medium)', lineHeight: 'var(--leading-tight)', overflowWrap: 'anywhere',
-                    color: title.col.muted ? 'var(--ink-2)' : 'var(--ink)', fontFamily: title.col.mono ? 'var(--mono)' : 'inherit'
+                    ...ink(title.col)
                   }}>{title.node}</div>
                 ) : null}
                 {fields.length ? (
                   <dl style={{
                     display: 'grid', gridTemplateColumns: 'fit-content(45%) minmax(0, 1fr)', gap: '6px 12px', alignItems: 'baseline',
-                    margin: title && !title.empty ? '10px 0 0' : 0, fontSize: 'var(--ui-text-sm)', lineHeight: 'var(--leading-tight)'
+                    margin: title ? '10px 0 0' : 0, fontSize: 'var(--ui-text-sm)', lineHeight: 'var(--leading-tight)'
                   }}>
                     {fields.map(p => (
                       <React.Fragment key={p.j}>
                         <dt style={{ color: 'var(--ink-3)' }}>{p.col.label}</dt>
-                        <dd style={{
-                          margin: 0, minWidth: 0, overflowWrap: 'anywhere',
-                          color: p.col.muted ? 'var(--ink-2)' : 'var(--ink)', fontFamily: p.col.mono ? 'var(--mono)' : 'inherit'
-                        }}>{p.node}</dd>
+                        <dd style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere', ...ink(p.col) }}>{p.node}</dd>
                       </React.Fragment>
                     ))}
                   </dl>

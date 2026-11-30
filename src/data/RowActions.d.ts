@@ -8,7 +8,7 @@ export interface RowAction {
   /** Destructive — red, placed last after a divider; confirm it with Dialog. */
   tone?: 'danger';
   disabled?: boolean;
-  /** Renders a separator instead of an item. */
+  /** A separator; above the item when it has a label, instead of one when it has none. */
   divider?: boolean;
 }
 export interface RowActionsProps {
@@ -20,5 +20,6 @@ export interface RowActionsProps {
 /**
  * ⋮ menu in the last column of a DataTable — any table whose rows have more than one action.
  * Stops the click so it never triggers onRowClick. With a single action, use a Button size="sm" instead.
+ * The list is a Menu, portaled to <body> with the page's theme and density; a scroll or a resize closes it.
  */
 export declare function RowActions(props: RowActionsProps): React.JSX.Element;

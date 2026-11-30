@@ -1,13 +1,15 @@
 import React from 'react';
+import { Badge } from '../core/Badge.jsx';
 
 /** The link SideNav and NavItem draw when the app passes none: a plain anchor. */
 export const renderAnchor = props => <a {...props} />;
 
-export function NavItem({ icon, label, badge, active, href, onClick, collapsed, renderLink = renderAnchor, style }) {
+export function NavItem({ icon, label, badge, active, href, onClick, collapsed, renderLink = renderAnchor, style, ...rest }) {
   const [hover, setHover] = React.useState(false);
   const lit = active || hover;
   const name = typeof label === 'string' ? label : undefined;
   const props = {
+    ...rest,
     'aria-current': active ? 'page' : undefined,
     // Only the icon is drawn: the name goes to the tooltip and to screen readers
     'aria-label': collapsed ? name : undefined,
@@ -35,20 +37,10 @@ export function NavItem({ icon, label, badge, active, href, onClick, collapsed, 
       <span style={{ position: 'relative', flex: 'none', display: 'flex' }}>
         {/* 18px next to compact text, larger with the drawer's touch text */}
         <i className={'ti ' + icon} aria-hidden="true" style={{ fontSize: 'calc(var(--ui-text) + 4.5px)' }} />
-        {collapsed && badge ? (
-          <span aria-hidden="true" style={{
-            position: 'absolute', top: -2, right: -3, width: 8, height: 8, borderRadius: '50%',
-            background: 'var(--alert)', boxShadow: '0 0 0 2px var(--chrome)'
-          }} />
-        ) : null}
+        {collapsed && badge ? <Badge dot style={{ position: 'absolute', top: -2, right: -3, boxShadow: '0 0 0 2px var(--chrome)' }} /> : null}
       </span>
       {collapsed ? null : <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
-      {!collapsed && badge ? (
-        <span style={{
-          flex: 'none', background: 'var(--alert)', color: '#fff', fontSize: 'var(--text-xs)',
-          padding: '0 7px', borderRadius: '9px', lineHeight: '18px'
-        }}>{badge}</span>
-      ) : null}
+      {!collapsed && badge ? <Badge value={badge} /> : null}
     </>
   );
 

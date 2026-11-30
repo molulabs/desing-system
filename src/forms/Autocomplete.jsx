@@ -1,14 +1,9 @@
 import React from 'react';
-import * as ReactDOM from 'react-dom';
 import { controlStyle } from './Field.jsx';
 import { acNorm, acResults, defaultCreateLabel, defaultExact } from './acResults.js';
+import { portal, scopeOf } from '../core/portal.js';
+import { useEscape } from '../core/useEscape.js';
 
-// With a bundler ReactDOM is the imported module. Claude Design strips imports and loads ReactDOM
-// as a global, so the name may be undeclared there: check it with typeof, then try window.ReactDOM.
-const portal = (node, target) => {
-  const RD = typeof ReactDOM !== 'undefined' && ReactDOM.createPortal ? ReactDOM : typeof window !== 'undefined' && window.ReactDOM;
-  return RD && RD.createPortal && target ? RD.createPortal(node, target) : node;
-};
 export { acNorm };
 
 /** Shared engine for Autocomplete and AutocompleteMulti: filtering, keyboard, floating menu, create row. */
@@ -22,8 +17,7 @@ export function useAcMenu({ items, query, emptyLabel = 'Sin resultados', onPick,
     const r = el.getBoundingClientRect();
     const below = window.innerHeight - r.bottom, above = r.top;
     const up = below < 200 && above > below;
-    const th = el.closest('[data-theme]'), dn = el.closest('[data-density]');
-    setPos({ theme: th ? th.getAttribute('data-theme') : undefined, density: dn ? dn.getAttribute('data-density') : undefined, left: r.left, width: r.width, top: up ? undefined : r.bottom + 4, bottom: up ? window.innerHeight - r.top + 4 : undefined, maxHeight: Math.max(120, Math.min(240, (up ? above : below) - 12)) });
+    setPos({ ...scopeOf(el), left: r.left, width: r.width, top: up ? undefined : r.bottom + 4, bottom: up ? window.innerHeight - r.top + 4 : undefined, maxHeight: Math.max(120, Math.min(240, (up ? above : below) - 12)) });
   }, []);
   React.useLayoutEffect(() => {
     if (!open) return;
@@ -34,6 +28,8 @@ export function useAcMenu({ items, query, emptyLabel = 'Sin resultados', onPick,
     if (ro) ro.observe(anchor.current);
     return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); if (ro) ro.disconnect(); };
   }, [open, place]);
+  // Closing the list is all an Escape does while it shows: a Modal around the field stays open
+  useEscape(open && !disabled, () => { setOpen(false); setActive(-1); });
   const { text, list, canCreate } = acResults({ items, query, onCreate, matchExact, exclude });
   const count = list.length + (canCreate ? 1 : 0);
   React.useEffect(() => { setActive(-1); }, [query]);
@@ -43,7 +39,6 @@ export function useAcMenu({ items, query, emptyLabel = 'Sin resultados', onPick,
     if (disabled) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); if (count) setActive(a => (a + 1) % count); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); if (count) setActive(a => (a <= 0 ? count - 1 : a - 1)); }
-    else if (e.key === 'Escape') { setOpen(false); setActive(-1); }
     else if (e.key === 'Enter') {
       if (active >= 0 && active < list.length) { e.preventDefault(); pick(list[active]); }
       else if (canCreate && (active === -1 || active === list.length)) { e.preventDefault(); create(); }

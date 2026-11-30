@@ -13,6 +13,7 @@ export interface DialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   onConfirm?: () => void;
+  /** Called on the cancel button, Esc, or a tap on the scrim. Esc doesn't reach a Modal under the dialog. */
   onCancel?: () => void;
   /** "danger" turns the confirm button red. Default "primary". */
   tone?: 'primary' | 'danger';

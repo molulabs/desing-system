@@ -1,5 +1,5 @@
 import React from 'react';
-import { ButtonFill } from '../core/Button.jsx';
+import { ButtonFill, FILL } from '../core/Button.jsx';
 
 const SIZES = {
   md: { height: 40, padding: '0 16px 0 5px', fontSize: 'var(--text-md)', badge: 30, badgeMargin: 0, icon: 19, gap: 10 },
@@ -29,10 +29,7 @@ export function BrandButton({ label, icon = 'ti-world', logo, brandColor = '#1A7
     outline: focus ? '2px solid var(--focus-ring)' : 'none', outlineOffset: '2px',
     opacity: disabled ? .45 : 1,
     transition: 'background var(--dur-fast), filter var(--dur-fast)',
-    ...(fill ? {
-      width: '100%', minWidth: 0, height: 'auto', minHeight: 'var(--tap-min)', padding: '4px 8px 4px 6px', justifyContent: 'center',
-      whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15
-    } : {}),
+    ...(fill ? { ...FILL, height: 'auto', minHeight: 'var(--tap-min)', padding: '4px 8px 4px 6px', justifyContent: 'center' } : {}),
     ...style
   };
   return (

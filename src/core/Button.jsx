@@ -8,9 +8,10 @@ const base = {
 };
 
 // Set by TableToolbar on a phone: each button fills a cell of its three-column grid, and a long label
-// takes two lines without growing past the 44px tap target
+// takes two lines without growing past the 44px tap target. BrandButton takes FILL too, with its own padding
 export const ButtonFill = React.createContext(false);
-const filled = { width: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15, padding: '4px 8px', gap: '6px' };
+export const FILL = { width: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.15 };
+const filled = { ...FILL, padding: '4px 8px', gap: '6px' };
 
 const sizes = {
   md: { padding: 'var(--pad-button)', fontSize: 'var(--text-md)' },

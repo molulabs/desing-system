@@ -40,11 +40,13 @@ export interface NavItemProps {
   active?: boolean;
   /** Destination. Without it the row is a button that only calls `onClick`. */
   href?: string;
-  onClick?: () => void;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   /** Only the icon; a string label becomes its tooltip and accessible name. */
   collapsed?: boolean;
   renderLink?: RenderLink;
   style?: React.CSSProperties;
+  /** Other aria attributes, e.g. `aria-expanded` when the row opens something, go onto the row. */
+  [aria: `aria-${string}`]: string | boolean | undefined;
 }
 
 export declare function NavItem(props: NavItemProps): React.ReactNode;

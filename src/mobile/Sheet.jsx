@@ -1,10 +1,12 @@
 import React from 'react';
+import { useScrim } from '../core/scrim.js';
 
 /** Bottom sheet — the mobile stand-in for Dialog and for row action menus. */
 export function Sheet({ open, title, sub, onClose, actions, children, style, ...rest }) {
+  const scrim = useScrim(onClose);
   if (!open) return null;
   return (
-    <div onClick={onClose} style={{
+    <div {...scrim} style={{
       position: 'absolute', inset: 0, zIndex: 40, display: 'flex', alignItems: 'flex-end',
       background: 'var(--scrim)'
     }}>

@@ -1,42 +1,26 @@
 import React from 'react';
-
-const KEY = '__dsModal';
-if (typeof window !== 'undefined' && window.history && window.history.state && window.history.state[KEY]) {
-  try { window.history.replaceState(null, ''); } catch (e) {}
-}
+import { useBackToClose } from '../core/useBackToClose.js';
+import { useEscape } from '../core/useEscape.js';
+import { useScrim } from '../core/scrim.js';
 const WIDTH = { sm: '440px', md: '640px', lg: '880px' };
 const Ctx = React.createContext({});
 
-export function Modal({ open, onClose, size = 'md', dismissible = true, closeOnBack = true, contained, labelledBy, children }) {
-  const pushed = React.useRef(false);
-  const closeRef = React.useRef(onClose);
-  closeRef.current = onClose;
-
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = e => { if (e.key === 'Escape' && dismissible) closeRef.current && closeRef.current(); };
-    window.addEventListener('keydown', onKey);
-    let onPop;
-    if (closeOnBack && !contained) {
-      try { window.history.pushState({ [KEY]: true }, ''); pushed.current = true; } catch (e) {}
-      onPop = () => { pushed.current = false; closeRef.current && closeRef.current(); };
-      window.addEventListener('popstate', onPop);
-    }
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (onPop) window.removeEventListener('popstate', onPop);
-      if (pushed.current) { pushed.current = false; try { window.history.back(); } catch (e) {} }
-    };
-  }, [open]);
+export function Modal({ open, onClose, size = 'md', dismissible = true, closeOnScrim = true, closeOnBack = true, contained, labelledBy, children }) {
+  const close = () => { if (onClose) onClose(); };
+  useBackToClose(Boolean(open && closeOnBack && !contained), close);
+  useEscape(open, () => { if (dismissible) close(); });
+  const scrim = useScrim(dismissible && closeOnScrim ? close : null);
 
   if (!open) return null;
-  const close = () => closeRef.current && closeRef.current();
   return (
     <Ctx.Provider value={{ close, dismissible }}>
-      <div onClick={dismissible ? close : undefined} style={{
-        position: contained ? 'absolute' : 'fixed', inset: 0, background: 'var(--scrim)', zIndex: 55,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--dialog-pad)'
-      }}>
+      <div
+        {...scrim}
+        style={{
+          position: contained ? 'absolute' : 'fixed', inset: 0, background: 'var(--scrim)', zIndex: 55,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--dialog-pad)'
+        }}
+      >
         <div role="dialog" aria-modal="true" aria-labelledby={labelledBy} onClick={e => e.stopPropagation()} style={{
           background: 'var(--card)', borderRadius: 'var(--r)', boxShadow: 'var(--shadow-dialog)',
           width: '100%', maxWidth: 'min(' + (WIDTH[size] || WIDTH.md) + ', 100%)', maxHeight: '100%',

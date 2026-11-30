@@ -35,8 +35,11 @@ export interface TableToolbarProps {
    */
   collapseFiltersBelow?: number;
   /**
-   * How many filters are set, for the "Filtros" button. By default the toolbar counts them itself: a text
-   * with something typed, a select off its placeholder (value ""), a ticked checkbox; never a radio.
+   * How many filters are set, for the "Filtros" button. By default the toolbar counts them itself, one per
+   * cell of `filters` however many values it holds (a group of chips, a from-to pair wrapped in one element):
+   * a cell counts when it has a text with something typed, a select off its placeholder (value ""), a ticked
+   * checkbox (never a radio), or an element marked `data-filled`, as AutocompleteMulti with chips is.
+   * A control of your own whose inputs don't show its value can set `data-filled` too.
    * Pass it when a filter's empty state is something else.
    */
   activeFilters?: number;

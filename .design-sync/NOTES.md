@@ -29,7 +29,8 @@
 
 ## Preview coverage
 Authored + graded good (29): Button, Card, DataTable, Field, IconButton, StatTile, StatGrid, Tag, TextInput, Textarea, NumberInput, Select, Checkbox, Choice, FilterBar, Pagination, TableToolbar, KeyValueList, RowActions, Modal, ModalHeader, Dialog, Toast, AlertBanner, EmptyState, DonutChart, AppBarAction, SatelliteIcon, MapMarker.
-Authored 2026-10-09, screenshots reviewed by eye, not graded by the pipeline (17): AppBar, BrandButton, FormActions, FormRow, Hero, ListGroup, ListRow, ModalBody, ModalFooter, NavItem, PageHeader, Section, SectionHeader, Sheet, SheetAction, ToastProvider, ToastStack. All 70 components now have an authored preview; none is a floor card.
+Authored 2026-10-09, screenshots reviewed by eye, not graded by the pipeline (17): AppBar, BrandButton, FormActions, FormRow, Hero, ListGroup, ListRow, ModalBody, ModalFooter, NavItem, PageHeader, Section, SectionHeader, Sheet, SheetAction, ToastProvider, ToastStack. All 72 components now have an authored preview; none is a floor card.
+Authored 2026-11-29, not rendered by the pipeline yet (2): Badge, Menu. Menu focuses its first item on mount, so its preview stays static (no open/close).
 - Fixed-position pieces (ToastProvider `stackStyle`, ToastStack `style`) use `position: 'static'` in previews, otherwise they escape the card. ToastProvider previews pass `duration={Infinity}` so the toasts don't auto-close before the screenshot.
 - Hero/Section previews wrap in `data-density="comfortable"` (they are only meant for that density). On the chrome Hero the primary action is a `secondary` Button: the default primary is the same green as the field and disappears.
 - `cardMode: "column"` is set for the previews that the pipeline flagged `GRID_OVERFLOW` (FormRow, SectionHeader, FormActions, ListGroup, AppBar, ListRow, PageHeader).

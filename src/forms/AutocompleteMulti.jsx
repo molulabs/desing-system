@@ -24,8 +24,9 @@ export function AutocompleteMulti({ value = [], onChange, query: queryProp, onQu
     if (e.key === 'Backspace' && !query && value.length) { remove(value[value.length - 1]); return; }
     ac.onKey(e);
   };
+  // data-filled: set though the text input is empty, for TableToolbar's count of active filters
   return (
-    <div style={{ position: 'relative', ...style }}>
+    <div data-filled={value.length && !disabled ? '' : undefined} style={{ position: 'relative', ...style }}>
       <div ref={ac.anchor} onMouseDown={e => { if (e.target === e.currentTarget) { e.preventDefault(); input.current && input.current.focus(); } }}
         style={{ ...controlStyle({ invalid, disabled, focus }), boxSizing: 'border-box', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', paddingTop: '4px', paddingBottom: '4px', paddingLeft: '32px', position: 'relative', cursor: 'text' }}>
         <i className={'ti ' + icon} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', fontSize: '16px', color: 'var(--ink-3)', pointerEvents: 'none' }} />

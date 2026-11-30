@@ -1,4 +1,5 @@
 import React from 'react';
+import { Badge } from '../core/Badge.jsx';
 
 /** Bottom tab bar — 3–5 destinations, each a 44px+ tap target. */
 export function TabBar({ items = [], current, onNavigate, style, ...rest }) {
@@ -22,11 +23,7 @@ export function TabBar({ items = [], current, onNavigate, style, ...rest }) {
             }}>
             <span style={{ position: 'relative', lineHeight: 0 }}>
               <i className={'ti ' + it.icon} style={{ fontSize: '23px' }} />
-              {it.badge ? <span style={{
-                position: 'absolute', top: '-3px', right: '-8px', minWidth: '15px', height: '15px',
-                borderRadius: 'var(--r-pill)', background: 'var(--alert)', color: '#fff',
-                fontSize: '10px', fontWeight: 'var(--weight-semibold)', display: 'grid', placeItems: 'center', padding: '0 4px'
-              }}>{it.badge}</span> : null}
+              {it.badge ? <Badge value={it.badge} size="sm" style={{ position: 'absolute', top: '-3px', right: '-8px' }} /> : null}
             </span>
             <span style={{
               fontSize: 'var(--text-xs)', lineHeight: 1,

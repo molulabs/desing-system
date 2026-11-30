@@ -1,6 +1,10 @@
 import React from 'react';
 import { IconButton } from '../core/IconButton.jsx';
+import { Menu } from '../core/Menu.jsx';
 import { NARROW_BREAKPOINT, useNarrow } from '../core/useNarrow.js';
+import { useBackToClose } from '../core/useBackToClose.js';
+import { useEscape } from '../core/useEscape.js';
+import { useScrim } from '../core/scrim.js';
 import { NavItem, renderAnchor } from './NavItem.jsx';
 
 export const DEFAULT_USER_ACTIONS = [
@@ -16,6 +20,13 @@ export const SIDENAV_DRAWER_BREAKPOINT = NARROW_BREAKPOINT;
 export const SIDENAV_RAIL_BREAKPOINT = 1024;
 
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
+// The green column, also what the sheet over a tablet's page draws, and the row with the brand
+const column = {
+  display: 'flex', flexDirection: 'column', gap: 'var(--space-9)', padding: 'var(--space-9) var(--space-6)',
+  background: 'var(--chrome)', color: 'var(--chrome-ink)'
+};
+const headRow = { display: 'flex', alignItems: 'center', gap: 'var(--space-4)', minHeight: 32, flex: 'none' };
 
 function Brand({ initials, brand, sub, showName }) {
   return (
@@ -64,46 +75,10 @@ function Sections({ sections, current, collapsed, renderLink, onPick }) {
   );
 }
 
-function MenuItem({ action, onPick, renderLink }) {
-  const [hover, setHover] = React.useState(false);
-  const danger = action.tone === 'danger';
-  const props = {
-    role: 'menuitem',
-    onClick: () => onPick(action),
-    onMouseEnter: () => setHover(true),
-    onMouseLeave: () => setHover(false),
-    style: {
-      display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: 'var(--tap-min)',
-      padding: 'var(--pad-button-sm)', border: 0, cursor: 'pointer', textAlign: 'left', textDecoration: 'none',
-      fontFamily: 'inherit', fontSize: 'var(--ui-text-sm)', whiteSpace: 'nowrap',
-      background: hover ? 'var(--page)' : 'transparent', color: danger ? 'var(--alert)' : 'var(--ink)'
-    }
-  };
-  const children = (
-    <>
-      {action.icon ? (
-        <i className={'ti ' + action.icon} aria-hidden="true" style={{ fontSize: '16px', color: danger ? 'var(--alert)' : 'var(--ink-2)' }} />
-      ) : null}
-      {action.label}
-    </>
-  );
-
-  if (action.href === undefined) {
-    return <button type="button" {...props}>{children}</button>;
-  }
-
-  return renderLink({ ...props, href: action.href, children });
-}
-
-function UserFooter({ footerRef, user, actions, expanded, buttonSize, menuOpen, setMenuOpen, onToggle, onPick, renderLink }) {
+function UserFooter({ user, actions, expanded, buttonSize, menuOpen, setMenuOpen, onToggle, onPick, renderLink }) {
   const hasMenu = Boolean(actions && actions.length);
-
-  React.useEffect(() => {
-    if (!menuOpen) return undefined;
-    const down = e => { if (footerRef.current && !footerRef.current.contains(e.target)) setMenuOpen(false); };
-    document.addEventListener('mousedown', down);
-    return () => document.removeEventListener('mousedown', down);
-  }, [menuOpen]);
+  // The menu's anchor: a press anywhere on the footer is not outside it, and ⋯ gets focus back
+  const footerRef = React.useRef(null);
 
   if (!user && !hasMenu) return null;
 
@@ -131,39 +106,15 @@ function UserFooter({ footerRef, user, actions, expanded, buttonSize, menuOpen, 
         ) : null}
       </div>
       {hasMenu && menuOpen ? (
-        <div role="menu" aria-label="Opciones de usuario" style={{
-          position: 'absolute', bottom: '100%', left: 0, right: 0, marginBottom: '8px', zIndex: 10,
-          display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          background: 'var(--card)', color: 'var(--ink)', border: 'var(--border-hair)',
-          borderRadius: 'var(--r)', boxShadow: 'var(--shadow-menu)'
-        }}>
-          {actions.map(a => (
-            <React.Fragment key={a.key}>
-              {a.divider ? <div role="separator" style={{ borderTop: 'var(--border-hair)' }} /> : null}
-              <MenuItem action={a} onPick={onPick} renderLink={renderLink} />
-            </React.Fragment>
-          ))}
-        </div>
+        <Menu items={actions} label="Opciones de usuario" anchor={footerRef} onClose={() => setMenuOpen(false)} onPick={onPick}
+          renderLink={renderLink} style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, minWidth: 0, marginBottom: '8px', zIndex: 10 }} />
       ) : null}
     </div>
   );
 }
 
-/** The rail's ☰, laid out as a NavItem so its icon lines up with theirs. */
-function RailOpener({ open, onClick }) {
-  const [hover, setHover] = React.useState(false);
-  return (
-    <button type="button" aria-label="Abrir menú" title="Abrir menú" aria-haspopup="dialog" aria-expanded={open} onClick={onClick}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} style={{
-        display: 'flex', alignItems: 'center', width: '100%', minHeight: 'var(--tap-min)', padding: 'var(--pad-nav-item)',
-        border: 0, borderRadius: 'var(--r)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'var(--ui-text)',
-        background: hover ? 'var(--chrome-2)' : 'transparent', color: hover ? '#fff' : 'var(--chrome-ink)',
-        transition: 'background var(--dur-fast), color var(--dur-fast)'
-      }}>
-      <i className="ti ti-menu-2" aria-hidden="true" style={{ fontSize: 'calc(var(--ui-text) + 4.5px)' }} />
-    </button>
-  );
-}
+// What closes the drawer and may open a page: a section, an item of the user menu
+const PICKS = 'nav a[href], nav button, [role="menuitem"]';
 
 /** Keeps Tab inside the open drawer. */
 function trapTab(panel, e) {
@@ -195,8 +146,6 @@ export function SideNav({
   const [hovering, setHovering] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const footerRef = React.useRef(null);
-  const panelFooterRef = React.useRef(null);
   const openerRef = React.useRef(null);
   const panelRef = React.useRef(null);
 
@@ -210,25 +159,22 @@ export function SideNav({
     setDrawerOpen(false);
     setHovering(false);
   }, [narrow, rail]);
-  // A navigation the drawer did not make (the browser's back) closes it too
-  React.useEffect(() => { setDrawerOpen(false); }, [current]);
+  const shut = () => setDrawerOpen(false);
+  // Browser Back, Android's back button, closes the drawer instead of leaving the page
+  const leave = useBackToClose(drawerOpen, shut);
+  // A pick in it waits until Back has taken the drawer's entry off, and then runs as clicked, so the page it
+  // opens replaces that entry. Not a click with a modifier: that opens a tab and leaves this page where it is
+  const deferPick = e => {
+    const el = e.target.closest(PICKS);
+    if (!el || el.disabled || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!leave(() => el.click())) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
-  React.useEffect(() => {
-    if (!menuOpen && !drawerOpen) return undefined;
-    const onKey = e => {
-      if (e.key !== 'Escape') return;
-      if (menuOpen) {
-        setMenuOpen(false);
-        const footerNode = (drawerOpen ? panelFooterRef : footerRef).current;
-        const button = footerNode && footerNode.querySelector('[aria-haspopup="menu"]');
-        if (button) button.focus();
-      } else {
-        setDrawerOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [menuOpen, drawerOpen]);
+  // Escape closes the drawer, once the user menu in it (a layer above) is shut
+  useEscape(drawerOpen, shut);
+  const scrim = useScrim(shut);
 
   React.useEffect(() => {
     if (!drawerOpen) return undefined;
@@ -254,10 +200,9 @@ export function SideNav({
     setDrawerOpen(false);
     if (onNavigate) onNavigate(key);
   };
+  // The menu has closed itself and run the action's onClick
   const pickAction = action => {
-    setMenuOpen(false);
     setDrawerOpen(false);
-    if (action.onClick) action.onClick();
     if (onUserAction) onUserAction(action.key);
   };
   const togglePinned = () => {
@@ -267,33 +212,34 @@ export function SideNav({
     setHovering(false);
   };
 
-  const footer = (ref, isExpanded, buttonSize, onToggle) => (
-    <UserFooter footerRef={ref} user={user} actions={userActions} expanded={isExpanded} buttonSize={buttonSize}
-      menuOpen={onToggle ? false : menuOpen} setMenuOpen={setMenuOpen} onToggle={onToggle} onPick={pickAction} renderLink={renderLink} />
+  // A footer with onToggle (the rail's) only opens the drawer: the menu shows in the drawer's
+  const footer = (isExpanded, buttonSize, onToggle) => (
+    <UserFooter user={user} actions={userActions} expanded={isExpanded} buttonSize={buttonSize}
+      menuOpen={!onToggle && menuOpen} setMenuOpen={setMenuOpen} onToggle={onToggle} onPick={pickAction} renderLink={renderLink} />
   );
 
-  // The drawer of a phone, touch-sized, or the whole nav over a tablet's page, at the column's size
-  const sheet = rail
-    ? { width: 'var(--nav-width)', gap: 'var(--space-9)', padding: 'var(--space-9) var(--space-6)', close: 'ti-arrow-left', button: 28 }
-    : { density: 'touch', width: 'min(300px, 85vw)', gap: 'var(--space-7)', close: 'ti-x', button: 40,
-        padding: 'var(--space-7) var(--space-6) calc(var(--space-7) + env(safe-area-inset-bottom, 0px))' };
+  // The whole nav over a tablet's page, as the column draws it, or a phone's drawer, touch-sized
+  const sheet = rail ? { close: 'ti-arrow-left', button: 28 } : {
+    density: 'touch', close: 'ti-x', button: 40, style: {
+      width: 'min(300px, 85vw)', gap: 'var(--space-7)',
+      padding: 'var(--space-7) var(--space-6) calc(var(--space-7) + env(safe-area-inset-bottom, 0px))'
+    }
+  };
   const drawer = drawerOpen ? (
-    <div onClick={() => setDrawerOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--scrim)' }}>
+    <div {...scrim} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--scrim)' }}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Menú" data-density={sheet.density} data-ds-drawer=""
-        onClick={e => e.stopPropagation()} onKeyDown={e => trapTab(panelRef.current, e)}
+        onClick={e => e.stopPropagation()} onClickCapture={deferPick} onKeyDown={e => trapTab(panelRef.current, e)}
         style={{
-          position: 'absolute', top: 0, bottom: 0, left: 0, width: sheet.width,
-          display: 'flex', flexDirection: 'column', gap: sheet.gap, padding: sheet.padding,
-          background: 'var(--chrome)', color: 'var(--chrome-ink)', boxShadow: 'var(--shadow-dialog)',
-          animation: 'nav-drawer-in .18s var(--ease)'
+          position: 'absolute', top: 0, bottom: 0, left: 0, width: 'var(--nav-width)', ...column,
+          boxShadow: 'var(--shadow-dialog)', animation: 'nav-drawer-in .18s var(--ease)', ...sheet.style
         }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', minHeight: 32, flex: 'none' }}>
+        <div style={headRow}>
           <Brand initials={initials} brand={brand} sub={sub} showName />
-          <IconButton icon={sheet.close} label="Cerrar menú" on="chrome" size={sheet.button} onClick={() => setDrawerOpen(false)}
+          <IconButton icon={sheet.close} label="Cerrar menú" on="chrome" size={sheet.button} onClick={shut}
             style={{ color: 'var(--chrome-mut)' }} />
         </div>
         <Sections sections={sections} current={current} collapsed={false} renderLink={renderLink} onPick={pickSection} />
-        {footer(panelFooterRef, true, sheet.button)}
+        {footer(true, sheet.button)}
       </div>
     </div>
   ) : null;
@@ -302,24 +248,24 @@ export function SideNav({
     return (
       <>
         <aside
-          onMouseEnter={collapsible && !isPinned && !rail ? () => setHovering(true) : undefined}
-          // Not on the rail: its menu opens in the sheet, outside the column, and this would close it
-          onMouseLeave={rail ? undefined : () => { setHovering(false); setMenuOpen(false); }}
+          onMouseEnter={!isPinned && !rail ? () => setHovering(true) : undefined}
+          onMouseLeave={() => setHovering(false)}
           style={{
-            width: expanded ? 'var(--nav-width)' : 'var(--nav-width-collapsed)', flex: 'none',
-            position: 'sticky', top: 0, height: '100vh', overflow: 'hidden',
-            display: 'flex', flexDirection: 'column', gap: 'var(--space-9)', padding: 'var(--space-9) var(--space-6)',
-            background: 'var(--chrome)', color: 'var(--chrome-ink)', transition: 'width .15s ease', ...style
+            ...column, width: expanded ? 'var(--nav-width)' : 'var(--nav-width-collapsed)', flex: 'none',
+            position: 'sticky', top: 0, height: '100vh', overflow: 'hidden', transition: 'width .15s ease', ...style
           }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', minHeight: 32, flex: 'none' }}>
-            {rail ? <RailOpener open={drawerOpen} onClick={openDrawer} /> : <Brand initials={initials} brand={brand} sub={sub} showName={expanded} />}
+          <div style={headRow}>
+            {rail ? (
+              <NavItem icon="ti-menu-2" label="Abrir menú" collapsed aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={openDrawer} />
+            ) : <Brand initials={initials} brand={brand} sub={sub} showName={expanded} />}
             {collapsible && expanded ? (
               <IconButton icon={isPinned ? 'ti-arrow-left' : 'ti-layout-sidebar'} label={isPinned ? 'Colapsar menú' : 'Fijar menú'}
                 on="chrome" size={28} onClick={togglePinned} style={{ color: 'var(--chrome-mut)' }} />
             ) : null}
           </div>
           <Sections sections={sections} current={current} collapsed={!expanded} renderLink={renderLink} onPick={pickSection} />
-          {footer(footerRef, expanded, 28, rail ? e => openDrawer(e, true) : undefined)}
+          {/* On the rail, ⋯ opens the sheet with the menu showing */}
+          {footer(expanded, 28, rail ? e => openDrawer(e, true) : undefined)}
         </aside>
         {rail ? drawer : null}
       </>
@@ -334,13 +280,8 @@ export function SideNav({
         background: 'var(--chrome)', color: 'var(--chrome-ink)', borderBottom: '1px solid var(--chrome-line)',
         position: 'sticky', top: 0, zIndex: 20, ...style
       }}>
-        <button type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={drawerOpen}
-          onClick={openDrawer} style={{
-            flex: 'none', width: 'var(--tap-min)', height: 'var(--tap-min)', display: 'grid', placeItems: 'center',
-            border: 0, borderRadius: 'var(--r-sm)', background: 'transparent', color: '#fff'
-          }}>
-          <i className="ti ti-menu-2" aria-hidden="true" style={{ fontSize: '22px' }} />
-        </button>
+        <IconButton icon="ti-menu-2" label="Abrir menú" on="chrome" size={44} aria-haspopup="dialog" aria-expanded={drawerOpen}
+          onClick={openDrawer} style={{ color: '#fff', fontSize: '22px' }} />
         <Brand initials={initials} brand={brand} showName />
       </header>
       {drawer}

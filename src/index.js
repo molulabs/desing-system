@@ -1,7 +1,11 @@
+export { Badge } from './core/Badge.jsx';
 export { Button } from './core/Button.jsx';
 export { Card } from './core/Card.jsx';
 export { IconButton } from './core/IconButton.jsx';
+export { Menu } from './core/Menu.jsx';
 export { NARROW_BREAKPOINT, useNarrow } from './core/useNarrow.js';
+export { useBackToClose } from './core/useBackToClose.js';
+export { useEscape } from './core/useEscape.js';
 export { StatGrid } from './core/StatGrid.jsx';
 export { StatTile } from './core/StatTile.jsx';
 export { Tag } from './core/Tag.jsx';

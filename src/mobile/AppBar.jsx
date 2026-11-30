@@ -1,4 +1,5 @@
 import React from 'react';
+import { Badge } from '../core/Badge.jsx';
 
 /** Top bar for mobile screens — the chrome field, 56px tall at touch density. */
 export function AppBar({ title, sub, onBack, backLabel = 'Volver', actions, tone = 'chrome', style, ...rest }) {
@@ -47,11 +48,7 @@ export function AppBarAction({ icon, label, onClick, tone = 'chrome', badge }) {
       borderRadius: 'var(--r-sm)', color: dark ? '#fff' : 'var(--ink-2)'
     }}>
       <i className={'ti ' + icon} style={{ fontSize: '21px' }} />
-      {badge ? <span style={{
-        position: 'absolute', top: '6px', right: '6px', minWidth: '16px', height: '16px',
-        borderRadius: 'var(--r-pill)', background: 'var(--alert)', color: '#fff',
-        fontSize: '10.5px', fontWeight: 'var(--weight-semibold)', display: 'grid', placeItems: 'center', padding: '0 4px'
-      }}>{badge}</span> : null}
+      {badge ? <Badge value={badge} size="sm" style={{ position: 'absolute', top: '6px', right: '6px' }} /> : null}
     </button>
   );
 }

@@ -45,8 +45,9 @@ export interface UserAction {
  *   page keeps its width. Its ☰ opens the whole column over the page, and its user button opens it with
  *   the menu showing.
  * - Below `drawerBreakpoint`, it is a top bar whose button opens the same content as a drawer over the page.
- *   The drawer, and the column over a tablet's page, close on any pick, on the scrim, on Escape and when
- *   `current` changes.
+ *   The drawer, and the column over a tablet's page, close on any pick, on the scrim, on Escape, on browser
+ *   Back (Android's back button: it does not leave the page). A `current` that changes while it is open,
+ *   as when the sections arrive with the signed-in user, leaves it open.
  *
  * It renders as a row child from the breakpoint up and as a column child below it, so the parent
  * must lay it out in a row on wide screens and in a column on narrow ones (with 768, Panda's
