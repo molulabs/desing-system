@@ -97,11 +97,13 @@ export function TableToolbar({ filters, actions, selection = 0, selectionActions
     return () => cancelAnimationFrame(id);
   }, [floating, sel]);
   useEscape(floating && sel && onClearSelection, () => onClearSelection());
-  // grid: on a phone, left-aligned in three equal columns, each Button as wide as its cell. The provider is
-  // always there, so crossing the breakpoint doesn't remount the actions
+  // grid: on a phone, left-aligned in three equal columns, each Button as wide as its cell. A column is never
+  // narrower than its label's longest word, which can't wrap ("Nueva subcategoría" at 320px): it takes what
+  // that needs and the others share the rest. The provider is always there, so crossing the breakpoint
+  // doesn't remount the actions
   const actionsBox = (node, layout) => node ? (
     <div key="actions" ref={node === actions ? actionsRef : undefined} style={layout === 'grid' ? {
-      display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px', alignItems: 'center', flex: '1 1 100%', minWidth: 0
+      display: 'grid', gridTemplateColumns: 'repeat(3, minmax(min-content, 1fr))', gap: '8px', alignItems: 'center', flex: '1 1 100%', minWidth: 0
     } : {
       display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto',
       flex: layout === 'row' ? '1 1 100%' : 'none', maxWidth: '100%'
