@@ -25,6 +25,23 @@ table { width: 100%; border-collapse: collapse; }
 
 ::selection { background: var(--ok-bg); }
 
+/* DateInput: the browser puts its own calendar button in a date field, next to the DS icon. One icon only.
+   Chrome, Edge, Safari: the button turns invisible over the DS icon, so a click there still opens the picker.
+   Firefox can't style it: the DS icon steps aside and the field gives the button the icon's place,
+   except on a disabled field, where Firefox shows no button.
+   --ds-date-pad-end stays inside @supports: scripts/native-tokens.mjs rejects custom properties in other top-level rules. */
+[data-ds-date] { position: relative; }
+[data-ds-date]::-webkit-calendar-picker-indicator {
+  position: absolute; top: 0; right: 0;
+  width: 32px; height: 100%;
+  padding: 0;
+  opacity: 0; cursor: pointer;
+}
+@supports not selector(::-webkit-calendar-picker-indicator) {
+  [data-ds-date]:enabled { --ds-date-pad-end: var(--space-4); }
+  [data-ds-date]:enabled + [data-ds-date-icon] { display: none; }
+}
+
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(8px) scale(.98); }
   to   { opacity: 1; transform: none; }
